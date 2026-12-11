@@ -1,6 +1,5 @@
 from typing import Literal
 
-import httpx
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict
 
@@ -59,8 +58,7 @@ def register_routes(app, db_path, get_device, apply_update):
             return dict(previous)
 
         # Keep network requests outside the write transaction.
-        with httpx.Client() as client:
-            fix, source = propose(client, field, row[field], expected)
+        fix, source = propose(field, row[field], expected)
         with connect(db_path) as db:
             db.execute("BEGIN IMMEDIATE")
             if get_device(db, tag)["revision"] != row["revision"]:

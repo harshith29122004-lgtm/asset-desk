@@ -92,6 +92,8 @@ def test_live_model_contract(client, monkeypatch, reply, status):
     import json
     from assistant import httpx as provider_httpx
 
+    for proxy in ("ALL_PROXY", "HTTPS_PROXY", "HTTP_PROXY", "all_proxy", "https_proxy", "http_proxy"):
+        monkeypatch.delenv(proxy, raising=False)
     monkeypatch.setenv("AI_MODE", "live")
     monkeypatch.setenv("LLM_API_KEY", "test-key")
     monkeypatch.setenv("LLM_MODEL", "test-model")
