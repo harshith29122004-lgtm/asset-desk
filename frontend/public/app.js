@@ -172,3 +172,82 @@ filters.addEventListener('change', event => {
 })
 byId('next').addEventListener('click', () => { page++; inventory() })
 byId('previous').addEventListener('click', () => { page--; inventory() })
+
+async function quality() {
+  const container = byId('issues')
+  container.replaceChildren(element('p', 'Checking device records…'))
+  try {
+    const items = await api('/quality/issues')
+    if (!items.length) return container.replaceChildren(element('p', 'No data-quality issues found.'))
+    container.replaceChildren(...items.map(item => {
+      const card = element('article', undefined, 'issue')
+      const tag = element('button', item.asset_tag, 'link')
+      tag.addEventListener('click', () => details(item.asset_tag))
+      const labels = { variant: 'Inconsistent label', missing: 'Missing', duplicate: 'Duplicate', before_purchase: 'Before purchase' }
+      card.append(tag, element('p', `${fieldNames[item.field]} · ${labels[item.issue]}`),
+        element('p', `Current value: ${item.current_value || 'Empty'}`))
+      const act = (label, path, payload, message, primary = false) => {
+        const button = element('button', label, primary ? 'primary' : '')
+        button.addEventListener('click', async () => {
+          const buttons = [...card.querySelectorAll('button')]
+          buttons.forEach(control => { control.disabled = true })
+          try {
+            await api(path, 'POST', payload)
+            notice(message)
+            await quality()
+          } catch (error) {
+            notice(error.message, true)
+            buttons.forEach(control => { control.disabled = false })
+          }
+        })
+        card.append(button)
+      }
+      if (item.note) card.append(element('p', item.note))
+      if (item.can_suggest && !item.suggestion) {
+        act('Suggest a fix', `/quality/${encodeURIComponent(item.asset_tag)}/${item.field}/suggest`, null, 'Suggestion ready for review.')
+      }
+      if (item.suggestion) {
+        const suggestion = item.suggestion
+        card.append(element('p', `Proposed value: ${suggestion.proposed_value}`), element('p', suggestion.reason),
+          element('p', `${Math.round(suggestion.confidence * 100)}% confidence · ${suggestion.source === 'mock' ? 'Mock mode' : 'Live model'}`))
+        if (suggestion.state === 'pending') {
+          const path = `/quality/suggestions/${suggestion.id}/decision`
+          act('Approve', path, { action: 'approve' }, 'Correction approved and saved.', true)
+          act('Reject', path, { action: 'reject' }, 'Suggestion rejected.')
+        } else {
+          card.append(element('p', 'Suggestion rejected.'))
+        }
+      }
+      return card
+    }))
+  } catch (error) {
+    container.replaceChildren(element('p', error.message, 'error'))
+    const retry = element('button', 'Retry')
+    retry.addEventListener('click', quality)
+    container.append(retry)
+  }
+}
+
+async function showInventory() {
+  try {
+    await summary()
+  } catch (error) {
+    notice(error.message, true)
+  }
+  await inventory()
+}
+
+function showTab(type) {
+  const isInventory = type === 'inventory'
+  byId('inventory').hidden = !isInventory
+  byId('quality').hidden = isInventory
+  byId('inventory-tab').setAttribute('aria-pressed', isInventory)
+  byId('quality-tab').setAttribute('aria-pressed', !isInventory)
+  notice('')
+  if (isInventory) showInventory()
+  else quality()
+}
+
+byId('inventory-tab').addEventListener('click', () => showTab('inventory'))
+byId('quality-tab').addEventListener('click', () => showTab('quality'))
+showInventory()
