@@ -1,0 +1,33 @@
+name: Checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r backend/requirements.txt pytest==9.2.0
+      - run: python -m pytest -q backend
+      - run: |
+          node --check frontend/server.mjs
+          node --check frontend/public/app.js
+      - name: Start both containers and check the seeded API
+        run: |
+          docker compose up -d --build --wait
+          curl --fail --silent http://localhost:3000/ | grep -q 'Device inventory'
+          curl --fail --silent http://localhost:3000/api/summary > summary.json
+          python -c 'import json; assert json.load(open("summary.json"))["total"] == 300'
+      - name: Stop containers
+        if: always()
+        run: docker compose down --volumes
