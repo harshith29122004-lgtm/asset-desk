@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from review import register_routes
 from store import FIELDS, connect, initialize
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -135,6 +136,7 @@ def create_app(db_path=None, csv_path=None):
             }
         return {"total": sum(row["count"] for row in groups["status"]), **groups}
 
+    register_routes(app, db_path, get_device, apply_update)
     return app
 
 
