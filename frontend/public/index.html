@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asset Desk</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header><strong>Asset Desk</strong><nav aria-label="Workspace">
+    <button id="inventory-tab" aria-pressed="true">Inventory</button>
+    <button id="quality-tab" aria-pressed="false">Data quality</button>
+  </nav></header>
+  <main>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <section id="inventory">
+      <h1>Device inventory</h1>
+      <div id="summary" class="summary" aria-live="polite"></div>
+      <form id="filters" class="filters">
+        <label>Search <input name="q" placeholder="Tag, serial, model or assignee"></label>
+        <label>Country <select name="country"></select></label>
+        <label>Status <select name="status"></select></label>
+        <label>Type <select name="device_type"></select></label>
+        <label>Sort by <select name="sort">
+          <option value="asset_tag">Asset tag</option><option value="model">Model</option>
+          <option value="country">Country</option><option value="status">Status</option>
+          <option value="purchase_date">Purchase date</option>
+          <option value="warranty_end">Warranty end</option><option value="cost">Cost</option>
+        </select></label>
+        <label>Order <select name="direction"><option value="asc">Ascending</option><option value="desc">Descending</option></select></label>
+        <button type="submit" class="primary">Search</button>
+      </form>
+      <div class="table-wrap">
+        <table aria-label="Devices">
+          <thead><tr><th>Asset tag</th><th>Device</th><th>Type</th><th>Status</th><th>Country</th><th>Assigned to</th></tr></thead>
+          <tbody id="devices"></tbody>
+        </table>
+        <div class="pagination">
+          <span id="page-label" aria-live="polite"></span>
+          <button id="previous" disabled>Previous</button><button id="next" disabled>Next</button>
+        </div>
+      </div>
+    </section>
+    <section id="quality" hidden>
+      <h1>Data quality</h1>
+      <p>Review inconsistent labels and check device records that need more information.</p>
+      <div id="issues" class="issues"></div>
+    </section>
+  </main>
+  <dialog id="details" aria-labelledby="device-title">
+    <div class="dialog-head"><h2 id="device-title">Device details</h2><button id="close">Close</button></div>
+    <p id="detail-message" role="status"></p>
+    <form id="edit"><div id="fields" class="fields"></div><button class="primary">Save changes</button></form>
+  </dialog>
+</body>
+</html>
