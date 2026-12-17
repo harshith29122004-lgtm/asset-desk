@@ -121,3 +121,11 @@ def test_restart_preserves_edits(tmp_path):
     with TestClient(create_app(db, source)) as client:
         assert client.get("/api/devices/AD-1001").json()["status"] == "Retired"
         assert client.get("/api/summary").json()["total"] == 300
+
+
+def test_quality_normalization_handles_missing_and_mixed_case():
+    from quality import canonical, COUNTRIES, STATUSES
+    assert canonical(None, COUNTRIES) is None
+    assert canonical(" U.S.A. ", COUNTRIES) == "United States"
+    assert canonical("DEUTSCHLAND", COUNTRIES) == "Germany"
+    assert canonical("Under-Repair", STATUSES) == "In Repair"
