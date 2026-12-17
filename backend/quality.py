@@ -14,11 +14,11 @@ STATUSES = {
 
 
 def key(value):
-    return " ".join(re.sub(r"[.]", "", value.lower()).replace("-", " ").split())
+    return " ".join(re.sub(r"[.]", "", str(value or "").casefold()).replace("-", " ").split())
 
 
 def canonical(value, options):
-    return next((label for label, aliases in options.items() if key(value) in (key(label), *aliases)), None)
+    return next((label for label, aliases in options.items() if key(value) in (key(label), *(key(alias) for alias in aliases))), None)
 
 
 def issues_for(rows):
